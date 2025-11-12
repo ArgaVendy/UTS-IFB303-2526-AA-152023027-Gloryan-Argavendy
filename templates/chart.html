@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart IoT Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Font modern -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #0d1117;
+      --bg-card: #161b22;
+      --accent: #00c8ff;
+      --accent2: #7b5cff;
+      --text-light: #f4f6fa;
+      --text-muted: #aab3c2;
+      --highlight: #ffb86c;
+      --radius: 14px;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-light);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      text-align: center;
+    }
+
+    header {
+      width: 100%;
+      background: linear-gradient(90deg, #151b26, #1d2333);
+      color: var(--accent);
+      text-align: center;
+      padding: 18px 0;
+      font-weight: 600;
+      font-size: 1.2rem;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      letter-spacing: 0.5px;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 1100px;
+      margin: 35px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+      align-items: center;
+    }
+
+    h2 {
+      color: var(--accent);
+      font-size: 1rem;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .cards {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 18px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 15px 10px;
+      width: 160px;
+      text-align: center;
+      transition: all 0.3s ease;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: 0 3px 10px rgba(0, 200, 255, 0.25);
+    }
+
+    .card h3 {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .card .value {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--highlight);
+      text-align: center;
+    }
+
+    .chart-section {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .chart-box {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 25px 30px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      width: 80%;
+      max-width: 700px;
+      text-align: center;
+    }
+
+    canvas {
+      width: 100% !important;
+      height: 260px !important;
+    }
+
+    /* === Table Section === */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      overflow: hidden;
+      font-size: 0.85rem;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      text-align: center;
+    }
+
+    thead {
+      background-color: #1f2635;
+    }
+
+    th, td {
+      padding: 8px;
+      text-align: center;
+      color: var(--text-light);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    th {
+      color: var(--accent);
+      font-weight: 500;
+      text-align: center;
+    }
+
+    tr:nth-child(even) {
+      background-color: #121826;
+    }
+
+    @media (max-width: 768px) {
+      .card {
+        width: 140px;
+      }
+      .chart-box {
+        width: 95%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>Smart IoT Dashboard — ESP32 Sensor Monitor</header>
+
+  <div class="container">
+    <section>
+      <h2>Data Sensor Saat Ini</h2>
+      <div class="cards">
+        <div class="card"><h3>Suhu</h3><div class="value" id="currentTemp">-- °C</div></div>
+        <div class="card"><h3>Kelembapan</h3><div class="value" id="currentHum">-- %</div></div>
+        <div class="card"><h3>Kecerahan</h3><div class="value" id="currentLux">-- lx</div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Statistik Suhu </h2>
+      <div class="cards">
+        <div class="card"><h3>Suhu Maksimum</h3><div class="value" id="suhumax">-- °C</div></div>
+        <div class="card"><h3>Suhu Minimum</h3><div class="value" id="suhumin">-- °C</div></div>
+        <div class="card"><h3>Suhu Rata-rata</h3><div class="value" id="suhurata">-- °C</div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Grafik Sensor Realtime</h2>
+      <div class="chart-section">
+        <div class="chart-box">
+          <canvas id="sensorChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 🧾 Riwayat Data Sensor -->
+    <section>
+      <h2>Riwayat Data Sensor</h2>
+      <table id="sensorTable">
+        <thead>
+          <tr>
+            <th>Suhu (°C)</th>
+            <th>Kelembapan (%)</th>
+            <th>Cahaya (Lux)</th>
+            <th>Waktu</th> <!-- waktu di kanan -->
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const ctx = document.getElementById('sensorChart');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Suhu (°C)', data: [], borderColor: '#ff6b6b', tension: 0.4 },
+          { label: 'Kelembapan (%)', data: [], borderColor: '#00e5ff', tension: 0.4 },
+          { label: 'Cahaya (Lux)', data: [], borderColor: '#ffd369', tension: 0.4 }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { labels: { color: '#f4f6fa', font: { family: 'Inter', size: 11, weight: '500' } } },
+          title: { display: false }
+        },
+        scales: {
+          x: { display: false },
+          y: {
+            ticks: { color: '#aab3c2', font: { family: 'Inter', size: 10 } },
+            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+            beginAtZero: true
+          }
+        }
+      }
+    });
+
+    // 🔧 Format waktu tanpa GMT
+    
+    function formatTime(ts) {
+  if (!ts) return "--";
+  const date = new Date(ts);
+  const options = {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  };
+  // Buat format tanpa GMT atau nama hari
+  return date
+    .toLocaleString("en-GB", options)
+    .replace(",", "")
+    .replace("GMT", "")
+    .trim();
+}
+
+    async function updateRealtime() {
+      const res = await fetch('/data/realtime');
+      const result = await res.json();
+
+      if (result.latest) {
+        document.getElementById('currentTemp').textContent = result.latest.suhu.toFixed(2) + " °C";
+        document.getElementById('currentHum').textContent = result.latest.humidity.toFixed(2) + " %";
+        document.getElementById('currentLux').textContent = result.latest.lux.toFixed(2) + " lx";
+      }
+
+      chart.data.labels = result.history.map((_, i) => i + 1).reverse();
+      chart.data.datasets[0].data = result.history.map(d => d.suhu).reverse();
+      chart.data.datasets[1].data = result.history.map(d => d.humidity).reverse();
+      chart.data.datasets[2].data = result.history.map(d => d.lux).reverse();
+      chart.update();
+
+      const tbody = document.querySelector('#sensorTable tbody');
+      tbody.innerHTML = '';
+      result.history.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${row.suhu.toFixed(2)}</td>
+          <td>${row.humidity.toFixed(2)}</td>
+          <td>${row.lux.toFixed(2)}</td>
+          <td>${formatTime(row.timestamp)}</td> <!-- waktu di kanan -->
+        `;
+        tbody.appendChild(tr);
+      });
+
+      if (result.stats) {
+        document.getElementById('suhumax').textContent = result.stats.suhumax + " °C";
+        document.getElementById('suhumin').textContent = result.stats.suhumin + " °C";
+        document.getElementById('suhurata').textContent = result.stats.suhurata + " °C";
+      }
+    }
+
+    setInterval(updateRealtime, 5000);
+    updateRealtime();
+  </script>
+</body>
+</html>
